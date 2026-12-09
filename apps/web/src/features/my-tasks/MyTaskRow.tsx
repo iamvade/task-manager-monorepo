@@ -2,6 +2,7 @@ import { isClosedCategory, type MyTask, type TaskStatusRef } from '@kite/shared'
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useWsPath } from '../../api/workspaces';
+import { useAuth } from '../../auth/useAuth';
 import type { SectionId } from '../../api/homeCache';
 import { Avatar } from '../../components/ui/Avatar';
 import { PriorityFlag } from '../../components/ui/PriorityFlag';
@@ -28,13 +29,14 @@ interface MyTaskRowProps {
 }
 
 /**
- * One My Tasks row, 44px: status marker (like the List, in place of the design's checkbox) ·
+ * One My Tasks row, at least 44px (36px compact; a long title wraps): status marker (like the List, in place of the design's checkbox) ·
  * title (opens the drawer) · space badge + project · due · priority. A completed row stays in
  * place, struck through.
  */
 export function MyTaskRow({ task, section, onStatusChange }: MyTaskRowProps) {
   const { t } = useTranslation();
   const ws = useWsPath();
+  const { me } = useAuth();
   const dates = useDates();
   // Cancelled rows show until the next refetch drops them.
   const closed = task.done || isClosedCategory(task.status.category);
@@ -48,7 +50,8 @@ export function MyTaskRow({ task, section, onStatusChange }: MyTaskRowProps) {
   return (
     <div
       role="row"
-      className="grid h-11 grid-cols-[32px_minmax(0,1fr)_168px_100px_88px] items-center border-b border-subtle pr-2 hover:bg-subtle"
+      className="grid grid-cols-[32px_minmax(0,1fr)_168px_100px_88px] items-center border-b border-subtle py-1 pr-2 hover:bg-subtle"
+      style={{ minHeight: me?.preferences.density === 'compact' ? 36 : 44 }}
     >
       <span role="cell" className="flex justify-center">
         <StatusButton
@@ -68,7 +71,7 @@ export function MyTaskRow({ task, section, onStatusChange }: MyTaskRowProps) {
           to={{ search: `?task=${task.key}` }}
           data-task-key={task.key}
           className={cn(
-            'truncate text-[14px] no-underline',
+            'min-w-0 text-[14px] leading-5 no-underline [overflow-wrap:anywhere]',
             closed ? 'text-muted line-through' : 'text-default hover:text-default',
           )}
         >
