@@ -34,7 +34,7 @@ import { BlockedPill } from '../standup/BlockedMarker';
 
 interface TaskRowProps {
   task: TaskListItem;
-  /** 44 comfortable / 36 compact. */
+  /** Minimum row height, 44 comfortable / 36 compact; a long title wraps and the row grows. */
   height: number;
   selected?: boolean;
   /** Roving tab stop: the selected row (or the first one) is tabbable. */
@@ -162,7 +162,7 @@ export function TaskRow({
         if (e.target === e.currentTarget && !inert) actions.select(task);
       }}
       className={cn(
-        'group/row box-border grid items-center border-b border-subtle px-2 hover:bg-subtle focus-visible:-outline-offset-2',
+        'group/row box-border grid items-center border-b border-subtle px-2 py-1 hover:bg-subtle focus-visible:-outline-offset-2',
         selected && 'bg-subtle shadow-[inset_2px_0_0_var(--accent-ink)]',
         dragState === 'source' && 'opacity-40',
         dragState === 'overlay' &&
@@ -172,7 +172,7 @@ export function TaskRow({
       style={{
         ...rowProps?.style,
         gridTemplateColumns: gridColumns(actions.showSize, actions.selectable),
-        height,
+        minHeight: height,
       }}
     >
       {actions.selectable && (
@@ -246,7 +246,7 @@ export function TaskRow({
             else actions.select(task);
           }}
           className={cn(
-            'truncate text-[14px] no-underline',
+            'min-w-0 text-[14px] leading-5 no-underline [overflow-wrap:anywhere]',
             closed ? 'text-faint line-through' : 'text-default hover:text-default',
           )}
         >
