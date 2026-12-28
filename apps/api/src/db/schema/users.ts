@@ -43,7 +43,7 @@ export const oauthGrants = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    /** The allow-listed client (Claude's published identity URL). */
+    /** The allow-listed client (Claude's published identity URL, or `kite-cli`). */
     clientId: text('client_id').notNull(),
     /** Its name when the person agreed, for the Settings list. */
     clientName: text('client_name').notNull(),

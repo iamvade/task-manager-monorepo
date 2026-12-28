@@ -14,7 +14,7 @@ import { loadConfig } from '../src/config.js';
 import { one } from '../src/db/rows.js';
 import { oauthCodes, oauthGrants, sessions, users } from '../src/db/schema/index.js';
 import { removeExpiredOAuthRows } from '../src/oauth/service.js';
-import { CLAUDE_CLIENT_ID } from '../src/oauth/settings.js';
+import { CLAUDE_CLIENT_ID, CLI_CLIENT_ID, CLI_REDIRECT_URI } from '../src/oauth/settings.js';
 import { redactUrl } from '../src/logging.js';
 import { PASSWORD, bearer, createUser, errorCode, loginMobile, randomIp } from './fixtures.js';
 import { createTestApp } from './helpers.js';
@@ -709,6 +709,47 @@ describe('remote connector: OAuth authorization server', () => {
         withClients(client('http://127.0.0.1:9000/cb'), { ...process.env, NODE_ENV: 'test' })
           .OAUTH_EXTRA_CLIENTS,
       ).toBeDefined();
+    });
+
+    it('accepts the Kite CLI at its loopback callback only, also in production', async () => {
+      // No OAUTH_EXTRA_CLIENTS: the CLI is pinned like Claude, since production refuses http there.
+      const cli = await createTestApp({ WEB_ORIGIN: WEB });
+      try {
+        const user = await createUser(cli.db);
+        const signedIn = await cli.app.inject({
+          method: 'POST',
+          url: '/api/v1/auth/login',
+          headers: { origin },
+          remoteAddress: randomIp(),
+          payload: { email: user.email, password: 'correct horse battery' },
+        });
+        const cookie = `kite_session=${signedIn.cookies.find((c) => c.name === 'kite_session')?.value}`;
+        const check = (clientId: string, redirectUri: string) =>
+          cli.app.inject({
+            method: 'POST',
+            url: '/api/v1/oauth/authorize/check',
+            headers: { cookie, origin },
+            payload: params(pkce().challenge, { clientId, redirectUri }),
+          });
+        expect((await check(CLI_CLIENT_ID, CLI_REDIRECT_URI)).json()).toEqual({
+          clientName: 'Kite CLI',
+          redirectHost: '127.0.0.1:8977',
+        });
+        // Exact match: another port, another loopback name or Claude's callback is refused.
+        for (const other of [
+          'http://127.0.0.1:8978/callback',
+          'http://localhost:8977/callback',
+          REDIRECT,
+        ]) {
+          expect(errorCode(await check(CLI_CLIENT_ID, other))).toBe('OAUTH_INVALID_REDIRECT');
+        }
+        // And the CLI's callback belongs to the CLI only.
+        expect(errorCode(await check(CLAUDE_CLIENT_ID, CLI_REDIRECT_URI))).toBe(
+          'OAUTH_INVALID_REDIRECT',
+        );
+      } finally {
+        await cli.close();
+      }
     });
 
     it('accepts an extra client only at its own redirect URI', async () => {

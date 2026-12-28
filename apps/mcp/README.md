@@ -150,7 +150,7 @@ Read tools carry `readOnlyHint`, so Claude Desktop can treat them differently fr
 - Lifetime: 30 days sliding (each day of use extends it). Unlike other sessions there is no 90-day cap. A password reset or Revoke ends the token at once.
 - Text people wrote (descriptions, comments, notification snippets, standup updates, blockers and replies, feedback bodies, previews and notes) comes back fenced in `<user_content>`, and the server's instructions tell Claude to treat it as data, not instructions. Feedback comes from the public form, so anyone on the internet can write it: its body is always fenced and its title is kept to one line.
 - Feedback submitters' contact details (email, phone, device, user agent) are never returned by any tool.
-- **Remote connector.** Only allow-listed apps can ask for access (Claude's published client identity; there is no client registration), a code is only ever sent to that app's pinned callback, PKCE is required, and you are asked every time. Access tokens last one hour and are never extended; the refresh token is replaced on every use, and a replayed code or an old refresh token ends the sign-in. The endpoint accepts only tokens issued for its own address: an extension token or a browser session is refused with 401. Kite's MCP endpoint and REST API are one resource server (same deployment and issuer), so the endpoint uses your token on the API; it is never sent anywhere else. The platform admin account cannot be connected.
+- **Remote connector.** Only allow-listed apps can ask for access (Claude's published client identity and the Kite CLI, `kite-cli`, which signs a person in from a terminal; there is no client registration), a code is only ever sent to that app's pinned callback, PKCE is required, and you are asked every time. Access tokens last one hour and are never extended; the refresh token is replaced on every use, and a replayed code or an old refresh token ends the sign-in. The endpoint accepts only tokens issued for its own address: an extension token or a browser session is refused with 401. Kite's MCP endpoint and REST API are one resource server (same deployment and issuer), so the endpoint uses your token on the API; it is never sent anywhere else. The platform admin account cannot be connected.
 - stdout carries only the protocol; logs go to stderr and never include the token. Plain `http://` to anything but localhost logs a warning because the token would travel unencrypted.
 
 <sub>[↑ Back to contents](#contents)</sub>
@@ -240,7 +240,7 @@ pnpm --filter @kite/mcp pack:mcpb   # → apps/mcp/dist/kite-tasks.mcpb
 
 ## Known limitations
 
-- Remote connector: only Claude's apps (web, desktop, phone) can connect; other MCP clients, Claude Code included, are not on the allow-list. MCP protocol 2026-07-28 is not supported yet.
+- Remote connector: only Claude's apps (web, desktop, phone) can connect; other MCP clients, Claude Code included, are not on the allow-list. (The Kite CLI is on it, but it calls the REST API, not `/mcp`.) MCP protocol 2026-07-28 is not supported yet.
 - Extension: no auto-update: after a Kite update, download and open the extension again.
 - The extension isn't signed.
 - No sprints or tags tools yet. Subtasks can be added and checked off, not renamed, reassigned or reordered.

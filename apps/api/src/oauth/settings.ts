@@ -22,10 +22,22 @@ const CLAUDE_CLIENT: OAuthClient = {
   redirectUris: ['https://claude.ai/api/mcp/auth_callback'],
 };
 
+/**
+ * The Kite CLI (`scripts/kite.mjs` in the repositories that use Kite from a terminal): a native app
+ * that signs its person in through their browser and waits for the code on its own machine (RFC
+ * 8252 §7.3). Its callback is plain http on a loopback address, which `OAUTH_EXTRA_CLIENTS` refuses
+ * in production, so it is pinned here like Claude's: one port, matched exactly. The code is useless
+ * without the PKCE verifier only the process that started the sign-in holds, and the person is
+ * asked every time.
+ */
+export const CLI_CLIENT_ID = 'kite-cli';
+export const CLI_REDIRECT_URI = 'http://127.0.0.1:8977/callback';
+const CLI_CLIENT: OAuthClient = { name: 'Kite CLI', redirectUris: [CLI_REDIRECT_URI] };
+
 type Urls = Pick<Config, 'WEB_ORIGIN'>;
 
 /**
- * The only clients that may ask for access: Claude, plus `OAUTH_EXTRA_CLIENTS`. Pinned here and
+ * The only clients that may ask for access: Claude, the Kite CLI, plus `OAUTH_EXTRA_CLIENTS`. Pinned here and
  * never fetched from the client's URL, so nothing a caller sends decides where a code goes.
  */
 export function oauthClients(
@@ -33,6 +45,7 @@ export function oauthClients(
 ): ReadonlyMap<string, OAuthClient> {
   return new Map([
     [CLAUDE_CLIENT_ID, CLAUDE_CLIENT],
+    [CLI_CLIENT_ID, CLI_CLIENT],
     ...Object.entries(parseExtraClients(config.OAUTH_EXTRA_CLIENTS)),
   ]);
 }
