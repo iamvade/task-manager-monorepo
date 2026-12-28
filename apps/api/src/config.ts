@@ -150,7 +150,7 @@ const envSchema = z
      */
     CONNECTOR_ENABLED: z.stringbool().default(false),
     /**
-     * More OAuth clients besides Claude's published identity, as JSON:
+     * More OAuth clients besides the pinned ones (Claude's published identity, the Kite CLI), as JSON:
      * `{"<client id>": {"name": "...", "redirectUris": ["https://..."]}}`. Redirect URIs must be
      * https; plain http on a loopback address is accepted outside production (test clients).
      */
